@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { File, PlusCircle } from 'lucide-react';
+import { File } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { UsersTable } from './users-table';
 import { DialogEdit } from './user-edit';

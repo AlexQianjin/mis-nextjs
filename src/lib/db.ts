@@ -1,8 +1,15 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
 const prismaClientSingleton = () => {
-  return new PrismaClient();
+  const adapter = new PrismaPg({
+    connectionString:
+      process.env.POSTGRES_PRISMA_URL ??
+      process.env.POSTGRES_URL ??
+      'postgresql://user:password@localhost:5432/mis',
+  });
+  return new PrismaClient({ adapter });
 };
 
 declare const globalThis: {

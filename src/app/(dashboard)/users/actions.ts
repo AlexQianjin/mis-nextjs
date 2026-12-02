@@ -56,7 +56,7 @@ export async function getUsers(
   };
 }
 
-export async function editUser(currentState, formData: ZodUser) {
+export async function editUser(currentState: unknown, formData: ZodUser) {
   const parsed = UserSchema.safeParse(formData);
   if (!parsed.success) {
     return {

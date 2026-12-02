@@ -1,5 +1,13 @@
 import { PrismaClient } from '@prisma/client';
-const prisma = new PrismaClient();
+import { PrismaPg } from '@prisma/adapter-pg';
+
+const adapter = new PrismaPg({
+  connectionString:
+    process.env.POSTGRES_PRISMA_URL ??
+    process.env.POSTGRES_URL ??
+    'postgresql://user:password@localhost:5432/mis',
+});
+const prisma = new PrismaClient({ adapter });
 async function main() {
   const alice = await prisma.user.upsert({
     where: { email: 'alice@prisma.io' },

@@ -57,7 +57,7 @@ export async function getSamples(
   };
 }
 
-export async function editSample(currentState, formData: ZodSample) {
+export async function editSample(currentState: unknown, formData: ZodSample) {
   const parsed = SampleSchema.safeParse(formData);
   if (!parsed.success) {
     return {
