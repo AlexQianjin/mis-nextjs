@@ -8,15 +8,16 @@ import { getUsers } from './actions';
 export default async function SamplesPage({
   searchParams
 }: {
-  searchParams: { q: string; offset: string };
+  searchParams: Promise<{ q?: string | string[]; offset?: string | string[] }>;
 }) {
-  const search = searchParams.q ?? '';
-  const offset = searchParams.offset ?? 0;
+  const { q, offset } = await searchParams;
+  const search = Array.isArray(q) ? q[0] : q;
+  const pageOffset = Array.isArray(offset) ? offset[0] : offset;
   const {
     users,
     newOffset,
     totalUsers: totalSamples
-  } = await getUsers(search, Number(offset));
+  } = await getUsers(search ?? '', Number(pageOffset ?? 0));
 
   return (
     <Tabs defaultValue="all">
