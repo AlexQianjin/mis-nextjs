@@ -35,11 +35,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { SampleSchema } from './SampleSchema';
 import { SampleStatus } from '@prisma/client';
-import { User } from 'next-auth';
 
 interface DialogEditProps {
   sample?: Sample;
-  user: User
 }
 
 const defaultSample: Sample = {
@@ -48,7 +46,7 @@ const defaultSample: Sample = {
   status: SampleStatus.LOGGED
 };
 
-export function DialogEdit({ sample, user }: DialogEditProps) {
+export function DialogEdit({ sample }: DialogEditProps) {
   const title = sample == null ? 'Add sample' : 'Edit sample';
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -66,7 +64,7 @@ export function DialogEdit({ sample, user }: DialogEditProps) {
     /* No need to validate here because 
     react-hook-form already validates with 
     our Zod schema */
-    await formAction({...form.getValues(), ownerId: user.id});
+    await formAction(form.getValues());
     if (state?.errors) {
       // setMessage(result.message)
       // setErrors(result.errors)

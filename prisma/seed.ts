@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { hashPassword } from 'better-auth/crypto';
 
 const adapter = new PrismaPg({
   connectionString:
@@ -9,6 +10,10 @@ const adapter = new PrismaPg({
 });
 const prisma = new PrismaClient({ adapter });
 async function main() {
+  const password = process.env.SEED_USER_PASSWORD;
+  if (password !== undefined && (password.length < 8 || password.length > 64)) {
+    throw new Error('SEED_USER_PASSWORD must be between 8 and 64 characters.');
+  }
   const alice = await prisma.user.upsert({
     where: { email: 'alice@prisma.io' },
     update: {},
@@ -49,6 +54,14 @@ async function main() {
       }
     }
   });
+  if (password !== undefined) {
+    const hash = await hashPassword(password);
+    await prisma.account.upsert({
+      where: { providerId_accountId: { providerId: 'credential', accountId: bob.id } },
+      update: {},
+      create: { userId: bob.id, providerId: 'credential', accountId: bob.id, password: hash }
+    });
+  }
   console.log({ alice, bob });
 }
 main()

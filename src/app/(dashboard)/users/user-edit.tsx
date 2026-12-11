@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { useFormState } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -42,7 +41,6 @@ export function DialogEdit({ user }: DialogEditProps) {
   const title = user == null ? 'Add user' : 'Edit user';
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const [state, formAction] = useFormState(editUser, null);
 
   const form = useForm<User>({
     mode: 'onBlur',
@@ -50,25 +48,15 @@ export function DialogEdit({ user }: DialogEditProps) {
     defaultValues: user == null ? { ...defaultUser } : { ...user }
   });
 
-  async function onSubmit() {
-    // setMessage('')
-    // setErrors({})
-    /* No need to validate here because 
-    react-hook-form already validates with 
-    our Zod schema */
-    await formAction(form.getValues());
-    if (state?.errors) {
-      // setMessage(result.message)
-      // setErrors(result.errors)
+  async function onSubmit(values: User) {
+    const error = await editUser(values);
+    if (error) {
+      form.setError('root', { message: error });
       return;
-    } else {
-      // setMessage(result.message)
-      console.log(79, state);
-      setOpen(false);
-      router.refresh(); // could grab a new timestamp from db
-      // reset dirty fields
-      form.reset(form.getValues());
     }
+    setOpen(false);
+    form.reset(user ? { ...values, password: '' } : defaultUser);
+    router.refresh();
   }
 
   return (
@@ -91,12 +79,7 @@ export function DialogEdit({ user }: DialogEditProps) {
           <DialogDescription></DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              form.handleSubmit(onSubmit)();
-            }}
-          >
+          <form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="grid gap-4 py-4">
               <FormField
                 control={form.control}
@@ -138,8 +121,13 @@ export function DialogEdit({ user }: DialogEditProps) {
                 )}
               />
             </div>
+            {form.formState.errors.root?.message && (
+              <p role="alert" className="mb-4 text-sm text-destructive">
+                {form.formState.errors.root.message}
+              </p>
+            )}
             <DialogFooter>
-              <Button type="submit">Save</Button>
+              <Button type="submit" disabled={form.formState.isSubmitting}>Save</Button>
             </DialogFooter>
           </form>
         </Form>

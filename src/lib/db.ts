@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaAdapter } from '@auth/prisma-adapter';
 
 const prismaClientSingleton = () => {
   const adapter = new PrismaPg({
@@ -17,9 +16,6 @@ declare const globalThis: {
 } & typeof global;
 
 const prisma = globalThis.prismaGlobal ?? prismaClientSingleton();
-const prismaAdapter = PrismaAdapter(prisma);
-
 export default prisma;
-export { prismaAdapter };
 
 if (process.env.NODE_ENV !== 'production') globalThis.prismaGlobal = prisma;

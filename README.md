@@ -60,8 +60,29 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
 
 
-## User
+## Authentication setup
+
+Set `BETTER_AUTH_URL` to the app's public origin, such as `http://localhost:3000`
+for local development. Set `BETTER_AUTH_SECRET` to a random secret of at least
+32 characters. The app and Prisma CLI use `POSTGRES_PRISMA_URL` or `POSTGRES_URL`
+to connect to PostgreSQL. Export the database URL in the shell that runs Prisma.
+
+For a fresh database, run `npx prisma migrate deploy` and `npx prisma generate`.
+For local development, set `SEED_USER_PASSWORD` to a password between 8 and 64
+characters and run `npx prisma db seed`. This provisions the demo login
+`bob@prisma.io` if it does not already have a credential.
+
+For a database already initialized from the previous Prisma schema with
+`prisma db push`, mark the matching baseline before deploying the migration.
+
+```sh
+npx prisma migrate resolve --applied 0001_initial
+npx prisma migrate deploy
+npx prisma generate
 ```
-bob@prisma.io
-8+
-```
+
+The migration lowercases emails, so resolve any case-only duplicate addresses
+before deploying. Existing bcrypt credentials are carried over. Users with
+missing or unsupported password hashes need an authenticated user to set a new
+password in **Users**. All users sign in again after the switch because Better
+Auth issues new sessions.

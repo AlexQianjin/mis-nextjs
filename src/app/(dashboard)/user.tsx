@@ -8,14 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import Link from 'next/link';
-import { auth, signOut } from '@/auth';
-// import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
 
-export async function User() {
-  const session = await auth();
-  const user = session?.user;
-
+export function User({ image }: { image?: string | null }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -25,7 +22,7 @@ export async function User() {
           className="overflow-hidden rounded-full"
         >
           <Image
-            src={user?.image ?? '/placeholder-user.jpg'}
+            src={image ?? '/placeholder-user.jpg'}
             width={36}
             height={36}
             alt="Avatar"
@@ -39,22 +36,17 @@ export async function User() {
         <DropdownMenuItem>Settings</DropdownMenuItem>
         <DropdownMenuItem>Support</DropdownMenuItem>
         <DropdownMenuSeparator />
-        {user ? (
-          <DropdownMenuItem>
-            <form
-              action={async () => {
-                'use server';
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
-              <button type="submit">Sign Out</button>
-            </form>
+        <form
+          action={async () => {
+            'use server';
+            await auth.api.signOut({ headers: await headers() });
+            redirect('/login');
+          }}
+        >
+          <DropdownMenuItem asChild>
+            <button type="submit" className="w-full">Sign Out</button>
           </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem>
-            <Link href="/login">Sign In</Link>
-          </DropdownMenuItem>
-        )}
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );

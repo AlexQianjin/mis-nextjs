@@ -1,6 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { randomUUID } from 'node:crypto';
+import { hashPassword } from 'better-auth/crypto';
+
+import { requireSession } from '@/auth';
 
 import prisma from '@/lib/db';
 
@@ -21,6 +25,7 @@ export async function getUsers(
   newOffset: number | null;
   totalUsers: number;
 }> {
+  await requireSession();
   // Always search the full table, not per page
   // .select()
   //       .from(samples)
@@ -56,39 +61,56 @@ export async function getUsers(
   };
 }
 
-export async function editUser(currentState: unknown, formData: ZodUser) {
+export async function editUser(formData: ZodUser) {
+  await requireSession();
   const parsed = UserSchema.safeParse(formData);
   if (!parsed.success) {
-    return {
-      message: 'Submission Failed',
-      errors: parsed.error.flatten().fieldErrors
-    };
+    return 'Check the user details and try again.';
   }
-  console.log(68, formData);
+  const { id, name, email, password } = parsed.data;
+  const normalizedEmail = email.toLowerCase();
 
   try {
-    if (formData.id) {
-      const updated = await prisma.user.update({
-        where: { id: formData.id },
-        data: { ...formData, updatedAt: new Date(Date.now()).toISOString() }
+    const hash = await hashPassword(password);
+    if (id) {
+      await prisma.$transaction(async (tx) => {
+        await tx.user.updateMany({
+          where: { id, email: { not: normalizedEmail } },
+          data: { emailVerified: false }
+        });
+        await tx.user.update({
+          where: { id },
+          data: { name, email: normalizedEmail }
+        });
+        await tx.account.upsert({
+          where: { providerId_accountId: { providerId: 'credential', accountId: id } },
+          update: { password: hash },
+          create: { userId: id, providerId: 'credential', accountId: id, password: hash }
+        });
+        await tx.session.deleteMany({ where: { userId: id } });
       });
-      console.log(76, updated);
     } else {
-      const created = await prisma.user.create({
+      const userId = randomUUID();
+      await prisma.user.create({
         data: {
-          ...formData,
-          updatedAt: new Date(Date.now()).toISOString()
+          id: userId,
+          name,
+          email: normalizedEmail,
+          accounts: {
+            create: { providerId: 'credential', accountId: userId, password: hash }
+          }
         }
       });
-      console.log(85, created);
     }
 
-    return { message: 'success', errors: '' };
-  } catch (error) {
-    return { message: 'failed', errors: error };
+    return null;
+  } catch {
+    return 'Could not save the user. Check that the email address is available.';
   }
 }
+
 export async function deleteUser(formData: FormData) {
+  await requireSession();
   const id = formData.get('id') as string;
   await prisma.user.delete({ where: { id: id } });
   revalidatePath('/');

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { requireSession } from '@/auth';
 import prisma from '@/lib/db';
 
 import type { Sample } from '@prisma/client';
@@ -21,6 +22,7 @@ export async function getSamples(
   newOffset: number | null;
   totalSamples: number;
 }> {
+  await requireSession();
   // Always search the full table, not per page
   // .select()
   //       .from(samples)
@@ -58,6 +60,7 @@ export async function getSamples(
 }
 
 export async function editSample(currentState: unknown, formData: ZodSample) {
+  const { user } = await requireSession();
   const parsed = SampleSchema.safeParse(formData);
   if (!parsed.success) {
     return {
@@ -65,24 +68,18 @@ export async function editSample(currentState: unknown, formData: ZodSample) {
       errors: parsed.error.flatten().fieldErrors
     };
   }
-  console.log(68, formData);
+  const { id, ...sample } = parsed.data;
 
   try {
-    if (formData.id) {
-      const updated = await prisma.sample.update({
-        where: { id: formData.id },
-        data: { ...formData, updatedAt: new Date(Date.now()).toISOString() }
+    if (id) {
+      await prisma.sample.update({
+        where: { id },
+        data: sample
       });
-      console.log(76, updated);
     } else {
-      const created = await prisma.sample.create({
-        data: {
-          ...formData,
-          ownerId: formData.ownerId || '',
-          updatedAt: new Date(Date.now()).toISOString()
-        }
+      await prisma.sample.create({
+        data: { ...sample, ownerId: user.id }
       });
-      console.log(85, created);
     }
 
     return { message: 'success', errors: '' };
@@ -91,6 +88,7 @@ export async function editSample(currentState: unknown, formData: ZodSample) {
   }
 }
 export async function deleteSample(formData: FormData) {
+  await requireSession();
   const id = formData.get('id') as string;
   await prisma.sample.update({ where: { id: id }, data: { isDeleted: true } });
   revalidatePath('/');

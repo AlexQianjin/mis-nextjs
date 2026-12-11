@@ -20,18 +20,15 @@ import type { Sample as SampleSelect } from '@prisma/client';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { User } from 'next-auth';
 
 export function SamplesTable({
   samples,
   offset,
-  totalSamples,
-  user
+  totalSamples
 }: {
   samples: SampleSelect[];
   offset: number;
   totalSamples: number;
-  user: User
 }) {
   const router = useRouter();
   const samplesPerPage = 5;
@@ -67,7 +64,7 @@ export function SamplesTable({
           </TableHeader>
           <TableBody>
             {samples.map((sample) => (
-              <Sample key={sample.id} sample={sample} user={user}/>
+              <Sample key={sample.id} sample={sample} />
             ))}
           </TableBody>
         </Table>

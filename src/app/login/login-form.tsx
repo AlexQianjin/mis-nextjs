@@ -7,11 +7,33 @@ import {
 } from '@heroicons/react/24/outline';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { Button } from '@/components/ui/button';
-import { useFormState } from 'react-dom';
-import { authenticate } from './actions';
+import { createAuthClient } from 'better-auth/react';
+import { useRouter } from 'next/navigation';
+import { useActionState } from 'react';
+
+const authClient = createAuthClient();
 
 export default function LoginForm() {
-  const [errorMessage, formAction] = useFormState(authenticate, undefined);
+  const router = useRouter();
+  const [errorMessage, formAction, pending] = useActionState(
+    async (_previous: string | undefined, formData: FormData) => {
+      try {
+        const { error } = await authClient.signIn.email({
+          email: String(formData.get('email') ?? '').trim(),
+          password: String(formData.get('password') ?? '')
+        });
+        if (error?.status === 401) return 'Invalid credentials.';
+        if (error?.status === 429) return 'Too many attempts. Try again later.';
+        if (error) return 'Something went wrong.';
+      } catch {
+        return 'Something went wrong.';
+      }
+
+      router.replace('/samples');
+      router.refresh();
+    },
+    undefined
+  );
 
   return (
     <form action={formAction} className="space-y-3">
@@ -58,7 +80,7 @@ export default function LoginForm() {
             </div>
           </div>
         </div>
-        <Button className="mt-4 w-full">
+        <Button className="mt-4 w-full" disabled={pending}>
           Log in <ArrowRightIcon className="ml-auto h-5 w-5 text-gray-50" />
         </Button>
         <div

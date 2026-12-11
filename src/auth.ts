@@ -1,45 +1,39 @@
-import NextAuth from 'next-auth';
-import Credentials from 'next-auth/providers/credentials';
-import { authConfig } from './auth.config';
-import { z } from 'zod';
-import prisma from '@/lib/db';
-import type { User } from '@prisma/client';
+import 'server-only';
+
 import bcrypt from 'bcrypt';
+import { betterAuth } from 'better-auth/minimal';
+import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
+import { nextCookies } from 'better-auth/next-js';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { cache } from 'react';
+import prisma from '@/lib/db';
 
-async function getUser(email: string): Promise<User | null> {
-  try {
-    const user = await prisma.user.findFirst({ where: { email: email } });
-    return user;
-  } catch (error) {
-    console.error('Failed to fetch user:', error);
-    throw new Error('Failed to fetch user.');
-  }
-}
-
-export const { auth, signIn, signOut } = NextAuth({
-  ...authConfig,
-  providers: [
-    Credentials({
-      async authorize(credentials) {
-        const parsedCredentials = z
-          .object({ email: z.string().email(), password: z.string().min(6) })
-          .safeParse(credentials);
-
-        if (parsedCredentials.success) {
-          const { email, password } = parsedCredentials.data;
-          const user = await getUser(email);
-          if (!user) return null;
-          const passwordsMatch = await bcrypt.compare(
-            password,
-            user.password || ''
-          );
-
-          if (passwordsMatch) return user;
-        }
-
-        console.log('Invalid credentials');
-        return null;
-      }
-    })
-  ]
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, { provider: 'postgresql', transaction: true }),
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 64,
+    password: {
+      hash: hashPassword,
+      verify: ({ hash, password }) =>
+        /^\$2[ab]\$/.test(hash)
+          ? bcrypt.compare(password, hash)
+          : verifyPassword({ hash, password })
+    }
+  },
+  plugins: [nextCookies()]
 });
+
+const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() })
+);
+
+export async function requireSession() {
+  const session = await getSession();
+  if (!session) redirect('/login');
+  return session;
+}

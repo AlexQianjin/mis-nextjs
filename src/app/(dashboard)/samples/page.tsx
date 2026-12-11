@@ -4,18 +4,12 @@ import { Button } from '@/components/ui/button';
 import { SamplesTable } from './samples-table';
 import { DialogEdit } from './sample-edit';
 import { getSamples } from './actions';
-import { auth } from '@/auth';
 
 export default async function SamplesPage({
   searchParams
 }: {
   searchParams: Promise<{ q?: string | string[]; offset?: string | string[] }>;
 }) {
-  const session = await auth();
-
-  if (!session?.user) {
-    return null;
-  }
   const { q, offset } = await searchParams;
   const search = Array.isArray(q) ? q[0] : q;
   const pageOffset = Array.isArray(offset) ? offset[0] : offset;
@@ -42,7 +36,7 @@ export default async function SamplesPage({
               Export
             </span>
           </Button>
-          <DialogEdit user={session.user}/>
+          <DialogEdit />
         </div>
       </div>
       <TabsContent value="all">
@@ -50,7 +44,6 @@ export default async function SamplesPage({
           samples={samples}
           offset={newOffset ?? 0}
           totalSamples={totalSamples}
-          user={session.user}
         />
       </TabsContent>
     </Tabs>
