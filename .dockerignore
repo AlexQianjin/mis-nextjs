@@ -1,0 +1,30 @@
+# Dependencies / build output (recreated inside the image)
+node_modules
+.next
+out
+build
+coverage
+tsconfig.tsbuildinfo
+
+# Secrets — never send .env into the build context
+.env
+.env*.local
+*.pem
+
+# VCS / editor / tooling
+.git
+.gitignore
+.vscode
+.workbuddy
+.vercel
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+
+# Docker files themselves are not needed in the image
+Dockerfile
+docker-compose*.yml
