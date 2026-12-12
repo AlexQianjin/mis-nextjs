@@ -1,6 +1,5 @@
 'use client';
-import { useState } from 'react';
-import { useFormState } from 'react-dom';
+import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -50,7 +49,7 @@ export function DialogEdit({ sample }: DialogEditProps) {
   const title = sample == null ? 'Add sample' : 'Edit sample';
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const [state, formAction] = useFormState(editSample, null);
+  const [state, formAction] = useActionState(editSample, null);
 
   const form = useForm<Sample>({
     mode: 'onBlur',
