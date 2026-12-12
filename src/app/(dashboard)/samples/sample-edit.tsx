@@ -32,8 +32,7 @@ import { editSample } from './actions';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { SampleSchema } from './SampleSchema';
-import { SampleStatus } from '@prisma/client';
+import { SampleSchema, SampleStatus } from './SampleSchema';
 
 interface DialogEditProps {
   sample?: Sample;
