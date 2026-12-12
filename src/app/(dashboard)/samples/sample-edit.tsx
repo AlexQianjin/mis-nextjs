@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -49,7 +49,7 @@ export function DialogEdit({ sample }: DialogEditProps) {
   const title = sample == null ? 'Add sample' : 'Edit sample';
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const [state, formAction] = useActionState(editSample, null);
+  const [isPending, startTransition] = useTransition();
 
   const form = useForm<Sample>({
     mode: 'onBlur',
@@ -57,25 +57,18 @@ export function DialogEdit({ sample }: DialogEditProps) {
     defaultValues: sample == null ? { ...defaultSample } : { ...sample }
   });
 
-  async function onSubmit() {
-    // setMessage('')
-    // setErrors({})
-    /* No need to validate here because 
-    react-hook-form already validates with 
-    our Zod schema */
-    await formAction(form.getValues());
-    if (state?.errors) {
-      // setMessage(result.message)
-      // setErrors(result.errors)
-      return;
-    } else {
-      // setMessage(result.message)
-      console.log(79, state);
+  function onSubmit() {
+    // react-hook-form 已用 Zod schema 完成客户端校验，这里只负责提交。
+    // 直接 await server action 拿返回值，避免 useActionState 的 dispatch
+    // 不返回 Promise、state 总是慢一拍的问题。
+    startTransition(async () => {
+      const result = await editSample(null, form.getValues());
+      if (result?.message !== 'success') return; // 服务端校验失败时保持弹窗打开
+
       setOpen(false);
       router.refresh(); // could grab a new timestamp from db
-      // reset dirty fields
-      form.reset(form.getValues());
-    }
+      form.reset(form.getValues()); // reset dirty fields
+    });
   }
 
   const statusOptions: string[] = [
@@ -168,7 +161,9 @@ export function DialogEdit({ sample }: DialogEditProps) {
               />
             </div>
             <DialogFooter>
-              <Button type="submit">Save</Button>
+              <Button type="submit" disabled={isPending}>
+                Save
+              </Button>
             </DialogFooter>
           </form>
         </Form>
