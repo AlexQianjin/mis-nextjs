@@ -106,18 +106,10 @@ model Sample {
   id          String       @id @default(uuid())
   name        String
   description String?
-  status      SampleStatus @default(LOGGED)
+  status      String       @default("LOGGED")
   isDeleted   Boolean      @default(false)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   owner       User         @relation(fields: [ownerId], references: [id])
   ownerId     String
-}
-
-enum SampleStatus {
-  LOGGED
-  PROCESSING
-  FINISHED
-  REPORTED
-  FAILED
 }

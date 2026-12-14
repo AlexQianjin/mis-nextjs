@@ -5,8 +5,13 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import type { Sample } from '@prisma/client';
 import { DialogEdit } from './sample-edit';
 import { DialogDelete } from './sample-delete';
+import { SampleSchema, SampleStatus } from './SampleSchema';
 
 export function Sample({ sample }: { sample: Sample }) {
+  // DB 里 status 是普通 string，读入 UI 时用应用层 schema 校验成字面量联合。
+  // 非法值回退到 LOGGED，避免脏数据让整行渲染崩掉。
+  const statusResult = SampleSchema.shape.status.safeParse(sample.status);
+
   return (
     <TableRow>
       <TableCell className="font-medium">{sample.name}</TableCell>
@@ -28,7 +33,7 @@ export function Sample({ sample }: { sample: Sample }) {
             id: sample.id,
             name: sample.name,
             description: sample.description || '',
-            status: sample.status
+            status: statusResult.success ? statusResult.data : SampleStatus.LOGGED
           }}
         />
         <DialogDelete sample={sample} />
